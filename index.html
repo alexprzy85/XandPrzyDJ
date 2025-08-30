@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music & DJ Mixer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .loader {
+            border-top-color: #3498db;
+            -webkit-animation: spin 1s linear infinite;
+            animation: spin 1s linear infinite;
+        }
+        @-webkit-keyframes spin {
+            0% { -webkit-transform: rotate(0deg); }
+            100% { -webkit-transform: rotate(360deg); }
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        /* Custom styles for range inputs */
+        input[type=range].slider {
+             -webkit-appearance: none;
+             appearance: none;
+             width: 100%;
+             height: 8px;
+             background: #4a5568; /* gray-700 */
+             border-radius: 5px;
+             outline: none;
+             opacity: 0.7;
+             -webkit-transition: .2s;
+             transition: opacity .2s;
+        }
+        input[type=range].slider:hover {
+            opacity: 1;
+        }
+        input[type=range].slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* blue-600 */
+            border-radius: 50%;
+            cursor: pointer;
+        }
+        input[type=range].slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            background: #3b82f6; /* blue-600 */
+            border-radius: 50%;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white flex items-center justify-center min-h-screen p-4">
+    <div class="bg-gray-800 rounded-2xl shadow-2xl p-6 md:p-8 max-w-4xl w-full">
+        <!-- Mode Toggle Buttons -->
+        <div class="flex justify-center border-b border-gray-700 mb-6">
+            <button id="showGeneratorBtn" class="px-4 py-2 font-semibold text-white border-b-2 border-blue-500">AI Music Generator</button>
+            <button id="showDjBtn" class="px-4 py-2 font-semibold text-gray-400 border-b-2 border-transparent">DJ Mixer</button>
+        </div>
+
+        <!-- AI Generator Section -->
+        <div id="generatorSection">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold text-white">AI Music Generator</h1>
+                <p class="text-gray-400 mt-2">Describe the music you want to create.</p>
+            </div>
+            <div class="mb-6">
+                <label for="prompt" class="block mb-2 text-sm font-medium text-gray-300">Your Prompt</label>
+                <textarea id="prompt" rows="4" class="w-full bg-gray-700 border border-gray-600 text-white text-sm rounded-lg focus:ring-blue-500 focus:border-blue-500 p-2.5 placeholder-gray-400" placeholder="e.g., A cheerful, upbeat melody with a fast tempo, using a piano and drums."></textarea>
+            </div>
+            <button id="generateBtn" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded-lg transition duration-300 flex items-center justify-center">
+                 <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-2"><path d="m9 9 10.5 3L9 15V9z"></path><path d="M20 3v18"></path></svg>
+                Generate Music
+            </button>
+            <div id="loading" class="text-center my-4 hidden">
+                <div class="loader ease-linear rounded-full border-4 border-t-4 border-gray-200 h-12 w-12 mx-auto"></div>
+                <p class="mt-2 text-gray-400">Generating your masterpiece... this can take a moment.</p>
+            </div>
+            <div id="errorMessage" class="text-red-400 text-center my-4 hidden"></div>
+            <div id="audioPlayerContainer" class="mt-8 hidden">
+                <h2 class="text-xl font-semibold mb-4 text-center">Your Generated Music</h2>
+                <audio id="audioPlayer" controls class="w-full rounded-lg"></audio>
+            </div>
+        </div>
+
+        <!-- DJ Mixer Section -->
+        <div id="djSection" class="hidden">
+             <div class="text-center mb-8">
+                <h1 class="text-3xl md:text-4xl font-bold text-white">DJ Mixer</h1>
+                <p class="text-gray-400 mt-2">Upload two tracks and start mixing.</p>
+            </div>
+            <div class="flex flex-col md:flex-row items-center justify-between gap-6">
+                <!-- Deck 1 -->
+                <div class="w-full md:w-1/3 bg-gray-700 p-4 rounded-lg">
+                    <h3 class="text-lg font-bold mb-2 text-center">Track 1</h3>
+                    <p id="deck1-filename" class="text-center text-sm text-gray-400 truncate h-5 mb-2">No track loaded</p>
+                    <label for="deck1-upload" class="w-full text-center cursor-pointer bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition duration-300 block mb-4">Upload Track</label>
+                    <input type="file" id="deck1-upload" accept="audio/*" class="hidden">
+                    <div class="flex items-center justify-center gap-4">
+                        <button id="deck1-play" class="p-3 bg-blue-600 rounded-full hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <svg id="deck1-play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                            <svg id="deck1-pause-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                        <input id="deck1-volume" type="range" min="0" max="100" value="75" class="slider w-full">
+                    </div>
+                    <audio id="deck1-audio"></audio>
+                </div>
+
+                <!-- Crossfader -->
+                <div class="w-full md:w-1/3">
+                    <label for="crossfader" class="block mb-2 text-sm text-center font-medium text-gray-300">Crossfader</label>
+                    <input id="crossfader" type="range" min="0" max="100" value="50" class="slider w-full">
+                </div>
+
+                <!-- Deck 2 -->
+                <div class="w-full md:w-1/3 bg-gray-700 p-4 rounded-lg">
+                     <h3 class="text-lg font-bold mb-2 text-center">Track 2</h3>
+                     <p id="deck2-filename" class="text-center text-sm text-gray-400 truncate h-5 mb-2">No track loaded</p>
+                    <label for="deck2-upload" class="w-full text-center cursor-pointer bg-gray-600 hover:bg-gray-500 text-white font-bold py-2 px-4 rounded-lg transition duration-300 block mb-4">Upload Track</label>
+                    <input type="file" id="deck2-upload" accept="audio/*" class="hidden">
+                     <div class="flex items-center justify-center gap-4">
+                        <button id="deck2-play" class="p-3 bg-blue-600 rounded-full hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                            <svg id="deck2-play-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                             <svg id="deck2-pause-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+                        </button>
+                        <input id="deck2-volume" type="range" min="0" max="100" value="75" class="slider w-full">
+                    </div>
+                     <audio id="deck2-audio"></audio>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        // --- Mode Toggle ---
+        const generatorSection = document.getElementById('generatorSection');
+        const djSection = document.getElementById('djSection');
+        const showGeneratorBtn = document.getElementById('showGeneratorBtn');
+        const showDjBtn = document.getElementById('showDjBtn');
+
+        showGeneratorBtn.addEventListener('click', () => {
+            generatorSection.classList.remove('hidden');
+            djSection.classList.add('hidden');
+            showGeneratorBtn.classList.add('border-blue-500', 'text-white');
+            showGeneratorBtn.classList.remove('border-transparent', 'text-gray-400');
+            showDjBtn.classList.add('border-transparent', 'text-gray-400');
+            showDjBtn.classList.remove('border-blue-500', 'text-white');
+        });
+
+        showDjBtn.addEventListener('click', () => {
+            djSection.classList.remove('hidden');
+            generatorSection.classList.add('hidden');
+            showDjBtn.classList.add('border-blue-500', 'text-white');
+            showDjBtn.classList.remove('border-transparent', 'text-gray-400');
+            showGeneratorBtn.classList.add('border-transparent', 'text-gray-400');
+            showGeneratorBtn.classList.remove('border-blue-500', 'text-white');
+        });
+
+        // --- AI Generator Logic ---
+        const generateBtn = document.getElementById('generateBtn');
+        const promptInput = document.getElementById('prompt');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const audioPlayerContainer = document.getElementById('audioPlayerContainer');
+        const audioPlayer = document.getElementById('audioPlayer');
+
+        generateBtn.addEventListener('click', async () => {
+            const prompt = promptInput.value;
+            if (!prompt) {
+                showError('Please enter a prompt to generate music.');
+                return;
+            }
+            hideError();
+            showLoading(true);
+            audioPlayerContainer.classList.add('hidden');
+
+            try {
+                const apiKey = ""; 
+                const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+                const payload = {
+                    contents: [{ parts: [{ text: `Generate a short musical piece based on this description: ${prompt}. Do not speak, create the music itself.` }] }],
+                    generationConfig: {
+                        responseModalities: ["AUDIO"],
+                        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } }
+                    },
+                    model: "gemini-2.5-flash-preview-tts"
+                };
+
+                let response;
+                let retries = 3;
+                let delay = 1000;
+                for (let i = 0; i < retries; i++) {
+                    response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                    if (response.ok) break;
+                    if (response.status === 429 || response.status >= 500) {
+                        await new Promise(resolve => setTimeout(resolve, delay));
+                        delay *= 2;
+                    } else { throw new Error(`API request failed with status: ${response.status}`); }
+                }
+                if (!response.ok) {
+                    const errorText = await response.text();
+                    throw new Error(`API request failed after retries with status: ${response.status}. Body: ${errorText}`);
+                }
+                
+                const result = await response.json();
+                const part = result?.candidates?.[0]?.content?.parts?.[0];
+                const audioData = part?.inlineData?.data;
+                const mimeType = part?.inlineData?.mimeType;
+
+                if (audioData && mimeType && mimeType.startsWith("audio/")) {
+                    const sampleRateMatch = mimeType.match(/rate=(\d+)/);
+                    if (!sampleRateMatch) throw new Error("Sample rate not found in MIME type");
+                    const sampleRate = parseInt(sampleRateMatch[1], 10);
+                    const pcmData = base64ToArrayBuffer(audioData);
+                    const pcm16 = new Int16Array(pcmData);
+                    const wavBlob = pcmToWav(pcm16, sampleRate);
+                    const audioUrl = URL.createObjectURL(wavBlob);
+                    
+                    audioPlayer.src = audioUrl;
+                    audioPlayerContainer.classList.remove('hidden');
+                } else {
+                   throw new Error("No valid audio data received from the API.");
+                }
+
+            } catch (error) {
+                console.error('Error generating music:', error);
+                showError('Failed to generate music. Please try a different prompt.');
+            } finally {
+                showLoading(false);
+            }
+        });
+        
+        function showLoading(isLoading) {
+            loading.classList.toggle('hidden', !isLoading);
+            generateBtn.disabled = isLoading;
+            generateBtn.classList.toggle('opacity-50', isLoading);
+            generateBtn.classList.toggle('cursor-not-allowed', isLoading);
+        }
+        function showError(message) { errorMessage.textContent = message; errorMessage.classList.remove('hidden'); }
+        function hideError() { errorMessage.classList.add('hidden'); }
+
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const len = binaryString.length;
+            const bytes = new Uint8Array(len);
+            for (let i = 0; i < len; i++) { bytes[i] = binaryString.charCodeAt(i); }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1, bitsPerSample = 16, blockAlign = (numChannels * bitsPerSample) / 8, byteRate = sampleRate * blockAlign, dataSize = pcmData.length * (bitsPerSample / 8), buffer = new ArrayBuffer(44 + dataSize);
+            const view = new DataView(buffer);
+            writeString(view, 0, 'RIFF'); view.setUint32(4, 36 + dataSize, true); writeString(view, 8, 'WAVE'); writeString(view, 12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, numChannels, true); view.setUint32(24, sampleRate, true); view.setUint32(28, byteRate, true); view.setUint16(32, blockAlign, true); view.setUint16(34, bitsPerSample, true); writeString(view, 36, 'data'); view.setUint32(40, dataSize, true);
+            for (let i = 0; i < pcmData.length; i++) { view.setInt16(44 + i * 2, pcmData[i], true); }
+            return new Blob([view], { type: 'audio/wav' });
+        }
+        function writeString(view, offset, string) { for (let i = 0; i < string.length; i++) { view.setUint8(offset + i, string.charCodeAt(i)); } }
+
+        // --- DJ Mixer Logic ---
+        const deck1 = {
+            audio: document.getElementById('deck1-audio'),
+            upload: document.getElementById('deck1-upload'),
+            filename: document.getElementById('deck1-filename'),
+            playBtn: document.getElementById('deck1-play'),
+            playIcon: document.getElementById('deck1-play-icon'),
+            pauseIcon: document.getElementById('deck1-pause-icon'),
+            volume: document.getElementById('deck1-volume'),
+        };
+        const deck2 = {
+            audio: document.getElementById('deck2-audio'),
+            upload: document.getElementById('deck2-upload'),
+            filename: document.getElementById('deck2-filename'),
+            playBtn: document.getElementById('deck2-play'),
+            playIcon: document.getElementById('deck2-play-icon'),
+            pauseIcon: document.getElementById('deck2-pause-icon'),
+            volume: document.getElementById('deck2-volume'),
+        };
+        const crossfader = document.getElementById('crossfader');
+
+        function setupDeck(deck) {
+            deck.upload.addEventListener('change', (event) => {
+                const file = event.target.files[0];
+                if (file) {
+                    deck.audio.src = URL.createObjectURL(file);
+                    deck.filename.textContent = file.name;
+                    deck.playBtn.disabled = false;
+                }
+            });
+
+            deck.playBtn.addEventListener('click', () => {
+                if (deck.audio.paused) {
+                    deck.audio.play();
+                    deck.playIcon.classList.add('hidden');
+                    deck.pauseIcon.classList.remove('hidden');
+                } else {
+                    deck.audio.pause();
+                    deck.playIcon.classList.remove('hidden');
+                    deck.pauseIcon.classList.add('hidden');
+                }
+            });
+
+            deck.audio.addEventListener('ended', () => {
+                deck.playIcon.classList.remove('hidden');
+                deck.pauseIcon.classList.add('hidden');
+            });
+            
+            deck.volume.addEventListener('input', updateVolumes);
+        }
+
+        function updateVolumes() {
+            const crossfaderValue = crossfader.value / 100; // 0 (left) to 1 (right)
+            const deck1Vol = deck1.volume.value / 100;
+            const deck2Vol = deck2.volume.value / 100;
+
+            deck1.audio.volume = deck1Vol * (1 - crossfaderValue);
+            deck2.audio.volume = deck2Vol * crossfaderValue;
+        }
+
+        crossfader.addEventListener('input', updateVolumes);
+        
+        setupDeck(deck1);
+        setupDeck(deck2);
+        // Set initial volumes
+        updateVolumes();
+
+    </script>
+</body>
+</html>
+
