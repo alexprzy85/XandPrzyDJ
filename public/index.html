@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DJ by Alivify</title>
+    <link rel="icon" href="https://firebasestorage.googleapis.com/v0/b/ai-music-mixer-app.firebasestorage.app/o/app-assets%2Ficon-192.png?alt=media&token=2672a99f-e1c2-480a-890c-222645097b3d">
+
+    <!-- PWA Manifest Link -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#111827"/>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div id="processing-overlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="w-16 h-16 border-4 border-t-transparent border-indigo-400 rounded-full animate-spin"></div>
+    </div>
+    <div id="error-toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 bg-red-600 text-white py-2 px-4 rounded-lg shadow-lg z-50">
+        Error message goes here
+    </div>
+
+    <div class="app-container">
+        <header class="text-center mb-4 relative flex justify-between items-center">
+            <div><!-- Spacer --></div>
+            <div class="absolute left-1/2 -translate-x-1/2">
+                <h1 class="text-4xl md:text-5xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-500">DJ by Alivify</h1>
+                <p class="mt-2 text-lg" style="color: var(--text-color-light);">Professional DJ Interface</p>
+            </div>
+            <div class="flex items-center gap-4">
+                 <div id="auth-container" class="flex items-center gap-2">
+                    <span id="user-display" class="hidden text-sm"></span>
+                    <button id="login-btn" class="btn-secondary text-sm px-3 py-1 rounded-md">Login</button>
+                    <button id="logout-btn" class="hidden btn-secondary text-sm px-3 py-1 rounded-md">Logout</button>
+                </div>
+                <button id="theme-toggle" class="p-2 rounded-full focus:outline-none focus:ring-2 focus:ring-indigo-500" title="Toggle light/dark theme">
+                    <svg id="theme-icon-sun" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+                    <svg id="theme-icon-moon" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" /></svg>
+                </button>
+            </div>
+        </header>
+
+        <div id="djInterface" class="grid grid-cols-12 gap-4">
+            <div id="deck-A-container" class="col-span-12 lg:col-span-5 glass-card p-4 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">Deck A</h2>
+                    <div class="bpm-display text-lg font-mono" data-deck="A" title="Estimated Beats Per Minute">--.-- BPM</div>
+                </div>
+                <div id="deck-A-filename" class="text-center truncate h-6" style="color: var(--text-color-light);">No Track Loaded</div>
+                <div class="waveform-container">
+                    <canvas class="waveform-canvas" data-deck="A"></canvas>
+                    <div class="playhead" data-deck="A"></div>
+                    <div class="mix-point-marker" data-deck="A"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="performance-pads" data-deck="A">
+                        <button class="pad" data-index="0" title="Hot Cue 1"></button><button class="pad" data-index="1" title="Hot Cue 2"></button>
+                        <button class="pad" data-index="2" title="Hot Cue 3"></button><button class="pad" data-index="3" title="Hot Cue 4"></button>
+                    </div>
+                    <div class="jog-wheel" data-deck="A" title="Jog Wheel: Click and drag to scratch or nudge the track.">
+                        <div class="jog-platter"></div>
+                    </div>
+                </div>
+                 <div class="flex items-center justify-around">
+                    <button class="transport-btn p-3 rounded-lg btn-secondary" data-deck="A" data-control="rewind" title="Rewind 15s"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14.006V5.994a1 1 0 00-1.555-.826L4.22 8.662a1 1 0 000 1.652l4.225 3.492zM14.445 14.832A1 1 0 0016 14.006V5.994a1 1 0 00-1.555-.826L10.22 8.662a1 1 0 000 1.652l4.225 3.492z"/></svg></button>
+                    <button class="transport-btn font-bold py-3 px-6 rounded-lg bg-green-600 hover:bg-green-500" data-deck="A" data-control="play" title="Play/Pause track.">PLAY</button>
+                    <button class="transport-btn font-bold py-3 px-6 rounded-lg bg-yellow-500 hover:bg-yellow-400" data-deck="A" data-control="cue" title="Set/Trigger Cue point.">CUE</button>
+                    <button class="transport-btn p-3 rounded-lg btn-secondary" data-deck="A" data-control="forward" title="Forward 15s"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M5.555 5.168A1 1 0 004 5.994v8.012a1 1 0 001.555.826l4.225-3.492a1 1 0 000-1.652L5.555 5.168zM11.555 5.168A1 1 0 0010 5.994v8.012a1 1 0 001.555.826l4.225-3.492a1 1 0 000-1.652l-4.225-3.492z"/></svg></button>
+                </div>
+                <div class="flex items-center space-x-4"><span class="text-sm font-semibold">-8%</span><input type="range" class="pitch-fader fader w-full h-2" data-deck="A" min="0.92" max="1.08" step="0.0002" value="1" title="Pitch Fader"><span class="text-sm font-semibold">+8%</span></div>
+                <div class="flex justify-center space-x-4"><button class="toggle-btn px-3 py-1 rounded-md text-sm btn-secondary" data-deck="A" data-control="vinyl" title="Vinyl Mode">Vinyl Mode</button></div>
+            </div>
+
+            <div class="col-span-12 lg:col-span-2 glass-card p-4 flex flex-col items-center justify-between">
+                <h2 class="text-2xl font-bold text-center mb-4">Mixer</h2>
+                <div class="flex justify-around w-full">
+                    <div class="channel-strip flex flex-col items-center space-y-3">
+                        <div class="vu-meter" data-deck="A"></div>
+                        <input type="range" class="knob eq-knob" data-deck="A" data-eq="high" min="-40" max="6" step="1" value="0" title="High EQ">
+                        <input type="range" class="knob eq-knob" data-deck="A" data-eq="mid" min="-40" max="6" step="1" value="0" title="Mid EQ">
+                        <input type="range" class="knob eq-knob" data-deck="A" data-eq="low" min="-40" max="6" step="1" value="0" title="Low EQ">
+                        <input type="range" orient="vertical" class="fader channel-fader h-32 w-2" data-deck="A" min="0" max="1" step="0.01" value="1" title="Channel Fader A">
+                    </div>
+                     <div class="channel-strip flex flex-col items-center space-y-3">
+                        <div class="vu-meter" data-deck="B"></div>
+                        <input type="range" class="knob eq-knob" data-deck="B" data-eq="high" min="-40" max="6" step="1" value="0" title="High EQ">
+                        <input type="range" class="knob eq-knob" data-deck="B" data-eq="mid" min="-40" max="6" step="1" value="0" title="Mid EQ">
+                        <input type="range" class="knob eq-knob" data-deck="B" data-eq="low" min="-40" max="6" step="1" value="0" title="Low EQ">
+                        <input type="range" orient="vertical" class="fader channel-fader h-32 w-2" data-deck="B" min="0" max="1" step="0.01" value="1" title="Channel Fader B">
+                    </div>
+                </div>
+                 <div class="crossfader-container justify-center w-full mt-6">
+                    <span class="font-semibold">A</span>
+                    <input type="range" id="crossfader" min="-1" max="1" step="0.01" value="0" class="fader w-full h-2" title="Crossfader">
+                    <span class="font-semibold">B</span>
+                </div>
+            </div>
+
+            <div id="deck-B-container" class="col-span-12 lg:col-span-5 glass-card p-4 space-y-4">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-2xl font-bold">Deck B</h2>
+                    <div class="bpm-display text-lg font-mono" data-deck="B" title="Estimated Beats Per Minute">--.-- BPM</div>
+                </div>
+                <div id="deck-B-filename" class="text-center truncate h-6" style="color: var(--text-color-light);">No Track Loaded</div>
+                <div class="waveform-container">
+                    <canvas class="waveform-canvas" data-deck="B"></canvas>
+                    <div class="playhead" data-deck="B"></div>
+                    <div class="mix-point-marker" data-deck="B"></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <div class="performance-pads" data-deck="B">
+                        <button class="pad" data-index="0" title="Hot Cue 1"></button><button class="pad" data-index="1" title="Hot Cue 2"></button>
+                        <button class="pad" data-index="2" title="Hot Cue 3"></button><button class="pad" data-index="3" title="Hot Cue 4"></button>
+                    </div>
+                    <div class="jog-wheel" data-deck="B" title="Jog Wheel: Click and drag to scratch or nudge the track.">
+                        <div class="jog-platter"></div>
+                    </div>
+                </div>
+                 <div class="flex items-center justify-around">
+                    <button class="transport-btn p-3 rounded-lg btn-secondary" data-deck="B" data-control="rewind" title="Rewind 15s"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M8.445 14.832A1 1 0 0010 14.006V5.994a1 1 0 00-1.555-.826L4.22 8.662a1 1 0 000 1.652l4.225 3.492zM14.445 14.832A1 1 0 0016 14.006V5.994a1 1 0 00-1.555-.826L10.22 8.662a1 1 0 000 1.652l4.225 3.492z"/></svg></button>
+                    <button class="transport-btn font-bold py-3 px-6 rounded-lg bg-green-600 hover:bg-green-500" data-deck="B" data-control="play" title="Play/Pause track.">PLAY</button>
+                    <button class="transport-btn font-bold py-3 px-6 rounded-lg bg-yellow-500 hover:bg-yellow-400" data-deck="B" data-control="cue" title="Set/Trigger Cue point.">CUE</button>
+                    <button class="transport-btn p-3 rounded-lg btn-secondary" data-deck="B" data-control="forward" title="Forward 15s"><svg class="w-6 h-6" fill="currentColor" viewBox="0 0 20 20"><path d="M5.555 5.168A1 1 0 004 5.994v8.012a1 1 0 001.555.826l4.225-3.492a1 1 0 000-1.652L5.555 5.168zM11.555 5.168A1 1 0 0010 5.994v8.012a1 1 0 001.555.826l4.225-3.492a1 1 0 000-1.652l-4.225-3.492z"/></svg></button>
+                </div>
+                <div class="flex items-center space-x-4"><span class="text-sm font-semibold">-8%</span><input type="range" class="pitch-fader fader w-full h-2" data-deck="B" min="0.92" max="1.08" step="0.0002" value="1" title="Pitch Fader"><span class="text-sm font-semibold">+8%</span></div>
+                <div class="flex justify-center space-x-4"><button class="toggle-btn px-3 py-1 rounded-md text-sm btn-secondary" data-deck="B" data-control="vinyl" title="Vinyl Mode">Vinyl Mode</button></div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+            <div class="glass-card p-4">
+                <h2 class="text-2xl font-bold text-center mb-4">Track Library & Import</h2>
+                <div class="space-y-3 mb-4">
+                    <input type="file" id="library-input" class="deck-input block w-full text-sm file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-indigo-50 hover:file:bg-indigo-100" style="color: var(--library-input-color);" multiple title="Add tracks from your computer.">
+                    <a href="https://bigmp3.org/" target="_blank" rel="noopener noreferrer" class="btn-secondary font-bold py-2 px-4 rounded-lg text-sm inline-block w-full text-center" title="Opens BigMP3.org to find tracks.">Find Tracks</a>
+                     <input type="search" id="library-search" class="w-full rounded-md p-2 text-sm" style="background-color: var(--secondary-btn-bg); border: 1px solid var(--secondary-btn-border);" placeholder="Search library...">
+                </div>
+                <div id="track-library-header" class="flex justify-between items-center text-sm font-bold pb-2 border-b" style="border-color: var(--card-border);">
+                    <span class="flex-grow">Track Name</span>
+                    <span class="w-1/4 text-right">BPM</span>
+                    <span class="w-24 text-right">Actions</span>
+                </div>
+                <div id="track-library" class="space-y-1 max-h-48 overflow-y-auto mt-2"></div>
+                <button id="delete-all-btn" class="btn-secondary mt-2 w-full text-sm py-1 bg-red-800 border-red-700 hover:bg-red-700">Delete All Tracks</button>
+            </div>
+
+            <div class="glass-card p-4">
+                <h2 class="text-2xl font-bold text-center mb-4">Master & Automation</h2>
+                <div class="flex flex-col items-center space-y-4">
+                    <div class="flex items-center gap-2"><input type="checkbox" id="autoMixToggle" class="h-4 w-4 rounded text-indigo-600 focus:ring-indigo-500" title="Enable Auto Mix"><label for="autoMixToggle">Auto Mix at End</label></div>
+                    <div class="w-full text-center space-y-2">
+                        <div><label for="geminiMixTime" class="text-sm">Mix before end (s):</label><input type="number" id="geminiMixTime" class="rounded-md p-1 text-center w-20 ml-2" style="background-color: var(--secondary-btn-bg); border: 1px solid var(--secondary-btn-border);" placeholder="auto" min="5" value="15" title="Set when Smart Mix starts."></div>
+                        <div><label for="geminiMixDuration" class="text-sm">Mix Duration (s):</label><input type="number" id="geminiMixDuration" class="rounded-md p-1 text-center w-20 ml-2" style="background-color: var(--secondary-btn-bg); border: 1px solid var(--secondary-btn-border);" placeholder="15" value="15" min="5" title="Set how long the Smart Mix lasts."></div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 w-full">
+                         <button id="geminiMixBtn" class="btn-primary font-bold py-2 px-4 rounded-lg" title="Gemini Smart Mix (Timed)">Timed Mix <span id="gemini-spinner" class="hidden animate-spin inline-block w-4 h-4 border-2 border-t-transparent rounded-full ml-2"></span></button>
+                         <button id="mixNowBtn" class="btn-primary font-bold py-2 px-4 rounded-lg" title="Gemini Smart Mix (Instant)">Mix Now!</button>
+                    </div>
+                    <button id="cancelMixBtn" class="btn-secondary w-full font-bold py-2 px-4 rounded-lg bg-red-800 border-red-700 hover:bg-red-700 hidden" title="Cancel active Gemini Mix">Cancel Mix</button>
+                    <div class="grid grid-cols-2 gap-2 w-full">
+                        <button id="horn-fx" class="btn-secondary font-bold py-2 px-4 rounded-lg text-sm w-full">FX: AIR HORN</button>
+                        <button id="laser-fx" class="btn-secondary font-bold py-2 px-4 rounded-lg text-sm w-full">FX: LASER</button>
+                        <button id="bomb-fx" class="btn-secondary font-bold py-2 px-4 rounded-lg text-sm w-full" title="Bomb Drop FX">FX: BOMB DROP</button>
+                        <button id="showHelpBtn" class="btn-secondary font-bold py-2 px-4 rounded-lg text-sm w-full" title="Show/Hide User Guide">User Guide</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="glass-card p-4">
+                <h2 class="text-2xl font-bold text-center mb-4">Gemini AI Status</h2>
+                <div id="gemini-log-messages" class="space-y-2 max-h-48 overflow-y-auto text-sm" style="color: var(--text-color-light);"><p class="italic">AI is idle.</p></div>
+            </div>
+        </div>
+
+        <div id="userGuide" class="hidden glass-card p-6 mt-4 prose max-w-none" style="color: var(--text-color);"></div>
+
+        <footer class="text-center text-xs mt-8" style="color: var(--text-color-light);">&copy; 2025 xandprzy music</footer>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>

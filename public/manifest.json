@@ -1,0 +1,21 @@
+{
+  "name": "DJ by Alivify",
+  "short_name": "DJ App",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111827",
+  "theme_color": "#111827",
+  "description": "A professional DJ interface with AI-powered mixing.",
+  "icons": [
+    {
+      "src": "https://firebasestorage.googleapis.com/v0/b/ai-music-mixer-app.firebasestorage.app/o/app-assets%2Ficon-192.png?alt=media&token=2672a99f-e1c2-480a-890c-222645097b3d",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "https://firebasestorage.googleapis.com/v0/b/ai-music-mixer-app.firebasestorage.app/o/app-assets%2Ficon-512.png?alt=media&token=2672a99f-e1c2-480a-890c-222645097b3d",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
